@@ -1,3 +1,8 @@
+## 0.10.7
+
+* Add timeoutMillis parameter to Uri/LockCaching/Stream AudioSources (@ctedgar).
+    * Android platform implementation completed
+
 ## 0.10.6
 
 * Support AGP 9.
