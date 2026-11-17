@@ -1,3 +1,7 @@
+## 4.6.1
+
+* Add timeoutMillis to UriAudioSourceMessage (@ctedgar).
+
 ## 4.6.0
 
 * Add androidAudioOffloadPreferences.

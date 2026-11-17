@@ -222,6 +222,20 @@ void runTests() {
       exception = e;
     }
     expect(exception != null, equals(true));
+    try {
+      await player.setUrl('https://foo.foo/timeout.mp3');
+      exception = null;
+    } catch (e) {
+      exception = e;
+    }
+    expect(exception != null, equals(true));
+    try {
+      await player.setUrl('https://foo.foo/timeout.mp3', timeoutMillis: 11);
+      exception = null;
+    } catch (e) {
+      exception = e;
+    }
+    expect(exception == null, equals(true));
     await player.dispose();
   });
 
@@ -1873,6 +1887,11 @@ class MockAudioPlayer extends AudioPlayerPlatform {
         throw _sendError(404, 'Not found: ${audioSource.uri}');
       } else if (uri.path.contains('error')) {
         throw _sendError(500, 'Unknown error');
+      } else if (audioSource.uri.contains('timeout')) {
+        if ((audioSource.timeoutMillis ?? 0) < 10) {
+          throw _sendError(
+              408, 'Timed out (because timeoutMillis setting is less than 10)');
+        }
       }
       _duration = audioSourceDuration;
     } else if (audioSource is ClippingAudioSourceMessage) {
