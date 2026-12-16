@@ -209,9 +209,32 @@ public class AudioPlayer implements MethodCallHandler, Player.Listener, Metadata
         }
     }
 
+    private final Runnable skipSilencePositionWatcher = new Runnable() {
+        @Override
+        public void run() {
+            if (player == null || !player.getSkipSilenceEnabled()) {
+                return;
+            }
+            if (player.getPlayWhenReady() && processingState == ProcessingState.ready) {
+                long actualPos = getCurrentPosition();
+                long expectedPos = updatePosition + Math.round((System.currentTimeMillis() - updateTime) * player.getPlaybackParameters().speed);
+                if (Math.abs(actualPos - expectedPos) > 50) {
+                    updatePosition();
+                    broadcastImmediatePlaybackEvent();
+                }
+            }
+            handler.postDelayed(this, 200);
+        }
+    };
+
     private void startWatchingBuffer() {
         handler.removeCallbacks(bufferWatcher);
         handler.post(bufferWatcher);
+    }
+
+    private void startWatchingSkipSilencePosition() {
+        handler.removeCallbacks(skipSilencePositionWatcher);
+        handler.post(skipSilencePositionWatcher);
     }
 
     private void setAudioSessionId(int audioSessionId) {
@@ -1018,6 +1041,13 @@ public class AudioPlayer implements MethodCallHandler, Player.Listener, Metadata
 
     public void setSkipSilenceEnabled(final boolean enabled) {
         player.setSkipSilenceEnabled(enabled);
+        updatePosition();
+        broadcastImmediatePlaybackEvent();
+        if (enabled) {
+            startWatchingSkipSilencePosition();
+        } else {
+            handler.removeCallbacks(skipSilencePositionWatcher);
+        }
     }
 
     public void setLoopMode(final int mode) {
