@@ -323,6 +323,18 @@ void runTests() {
     await player.dispose();
   });
 
+  test('skipSilence position sync', () async {
+    final player = AudioPlayer();
+    await player.setUrl('https://bar.foo/foo.mp3');
+    await player.setSkipSilenceEnabled(true);
+    expect(player.skipSilenceEnabled, equals(true));
+    player.play();
+    await Future<dynamic>.delayed(const Duration(milliseconds: 100));
+    await player.seek(const Duration(seconds: 5));
+    expectState(player: player, position: const Duration(seconds: 5));
+    await player.dispose();
+  });
+
   test('pitch', () async {
     final player = AudioPlayer();
     expect(player.pitch, equals(1.0));
