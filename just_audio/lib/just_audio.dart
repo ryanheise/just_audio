@@ -3632,7 +3632,12 @@ class LockCachingAudioSource extends StreamAudioSource {
       httpClient.close();
       _downloading = false;
     }, onError: (Object e, StackTrace stackTrace) async {
-      (await _partialCacheFile).deleteSync();
+      // The error may arrive before any bytes (or even headers) reach us, in
+      // which case there is no partial file to clean up.
+      final partialCacheFile = await _partialCacheFile;
+      if (partialCacheFile.existsSync()) {
+        partialCacheFile.deleteSync();
+      }
       httpClient.close();
       // Fail all pending requests
       for (final req in _requests) {
@@ -3645,6 +3650,12 @@ class LockCachingAudioSource extends StreamAudioSource {
         res.controller.close();
       }
       _downloading = false;
+      // The download stream died mid-flight (e.g. a network error). Since
+      // _fetch() itself completed normally, the catchError in request()
+      // never runs, so _response must be reset here. Otherwise every
+      // subsequent request() sees a non-null _response and the download
+      // can never be restarted (issue #594).
+      _response = null;
     }, cancelOnError: true);
     return response;
   }
