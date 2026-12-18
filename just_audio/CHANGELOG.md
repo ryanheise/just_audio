@@ -1,3 +1,7 @@
+## 0.10.7
+
+* Fix: a failed disposePlayer no longer leaves the player permanently unusable (@boonyongyang).
+
 ## 0.10.6
 
 * Support AGP 9.
