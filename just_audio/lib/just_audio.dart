@@ -1627,7 +1627,16 @@ class AudioPlayer {
 
         if (!force) {
           if (oldPlatform != null && oldPlatform is! _IdleAudioPlayer) {
-            await _disposePlatform(oldPlatform);
+            // Forget the old platform before disposing it so that a failed
+            // disposal is not retried by every later call to setPlatform.
+            _platformValue = null;
+            try {
+              await _disposePlatform(oldPlatform);
+            } catch (e) {
+              // The old platform can't be used again either way, so a failed
+              // disposal must not stop this player from switching to a new
+              // platform.
+            }
           }
         }
         // During initialisation, we must only use this platform reference in case

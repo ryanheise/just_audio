@@ -1,3 +1,7 @@
+## 0.10.7
+
+* Fix player becoming unusable after a failed disposePlayer (@boonyongyang).
+
 ## 0.10.6
 
 * Support AGP 9.

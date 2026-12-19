@@ -161,6 +161,18 @@ void runTests() {
     await player.dispose();
   });
 
+  test('dispose-player-error', () async {
+    final player = AudioPlayer();
+    await player.setUrl('https://foo.foo/foo.mp3');
+    mock.failNextDisposePlayer = true;
+    await player.stop();
+    expect(player.processingState, equals(ProcessingState.idle));
+    final duration = await player.setUrl('https://bar.bar/bar.mp3');
+    expect(duration, equals(audioSourceDuration));
+    expect(player.processingState, equals(ProcessingState.ready));
+    await player.dispose();
+  });
+
   test('load', () async {
     final player = AudioPlayer();
     final duration = await player.setUrl('https://foo.foo/foo.mp3');
@@ -1724,6 +1736,10 @@ class MockJustAudio extends Mock
   MockAudioPlayer? mostRecentPlayer;
   final _players = <String, MockAudioPlayer>{};
 
+  /// When true, the next [disposePlayer] call throws, and the player's own
+  /// [MockAudioPlayer.dispose] is unimplemented, as on Android.
+  bool failNextDisposePlayer = false;
+
   @override
   Future<AudioPlayerPlatform> init(InitRequest request) async {
     if (_players.containsKey(request.id)) {
@@ -1740,6 +1756,11 @@ class MockJustAudio extends Mock
   @override
   Future<DisposePlayerResponse> disposePlayer(
       DisposePlayerRequest request) async {
+    if (failNextDisposePlayer) {
+      failNextDisposePlayer = false;
+      _players.remove(request.id)!.disposeImplemented = false;
+      throw PlatformException(code: 'error', message: 'disposePlayer failed');
+    }
     _players[request.id]!.dispose(DisposeRequest());
     _players.remove(request.id);
     return DisposePlayerResponse();
@@ -1789,6 +1810,8 @@ final icyMetadataMessage = IcyMetadataMessage(
 );
 
 class MockAudioPlayer extends AudioPlayerPlatform {
+  /// When false, [dispose] throws a [MissingPluginException].
+  bool disposeImplemented = true;
   final eventController = StreamController<PlaybackEventMessage>();
   final dataMessageController = StreamController<PlayerDataMessage>();
   final AudioLoadConfigurationMessage? audioLoadConfiguration;
@@ -2006,6 +2029,9 @@ class MockAudioPlayer extends AudioPlayerPlatform {
 
   @override
   Future<DisposeResponse> dispose(DisposeRequest request) async {
+    if (!disposeImplemented) {
+      throw MissingPluginException('No implementation found for dispose');
+    }
     await Future<dynamic>.delayed(const Duration(milliseconds: 10));
     _processingState = ProcessingStateMessage.idle;
     _errorCode = null;
