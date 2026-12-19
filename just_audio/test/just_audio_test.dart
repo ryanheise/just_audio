@@ -161,7 +161,7 @@ void runTests() {
     await player.dispose();
   });
 
-  test('a failed disposePlayer does not leave the player unusable', () async {
+  test('dispose-player-error', () async {
     final player = AudioPlayer();
     await player.setUrl('https://foo.foo/foo.mp3');
     mock.failNextDisposePlayer = true;

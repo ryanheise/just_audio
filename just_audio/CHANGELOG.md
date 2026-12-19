@@ -1,6 +1,6 @@
 ## 0.10.7
 
-* Fix: a failed disposePlayer no longer leaves the player permanently unusable (@boonyongyang).
+* Fix player becoming unusable after a failed disposePlayer (@boonyongyang).
 
 ## 0.10.6
 
