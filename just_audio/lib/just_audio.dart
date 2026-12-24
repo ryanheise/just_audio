@@ -1095,7 +1095,16 @@ class AudioPlayer {
     ));
     final playCompleter = Completer<dynamic>();
     final audioSession = await AudioSession.instance;
-    if (!_handleAudioSessionActivation || await audioSession.setActive(true)) {
+    bool activated;
+    try {
+      activated =
+          !_handleAudioSessionActivation || await audioSession.setActive(true);
+    } catch (e) {
+      // iOS reports a refused activation by throwing rather than returning
+      // false. Treat both the same way.
+      activated = false;
+    }
+    if (activated) {
       if (!playing) return;
       // TODO: rewrite this to more cleanly handle simultaneous load/play
       // requests which each may result in platform play requests.
@@ -1117,6 +1126,8 @@ class AudioPlayer {
     } else {
       // Revert if we fail to activate the audio session.
       _playerEventSubject.add(playerEvent.copyWith(playing: false));
+      // Nothing will complete playCompleter, so return instead of waiting.
+      return;
     }
     await playCompleter.future;
   }
