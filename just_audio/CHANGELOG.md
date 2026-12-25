@@ -1,3 +1,7 @@
+## 0.10.7
+
+* Fix zero duration for MP3s in iOS apps on Apple silicon Macs (@arnab).
+
 ## 0.10.6
 
 * Support AGP 9.
