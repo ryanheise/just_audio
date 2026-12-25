@@ -178,12 +178,12 @@
     NSValue *seekableRange = _playerItem.seekableTimeRanges.lastObject;
     if (seekableRange) {
         CMTimeRange seekableDuration = [seekableRange CMTimeRangeValue];
-        return seekableDuration.duration;
+        // In an iOS app on an Apple silicon Mac, an MP3's seekable range can have an indefinite duration: https://github.com/ryanheise/just_audio/issues/1599
+        if (CMTIME_IS_NUMERIC(seekableDuration.duration)) {
+            return seekableDuration.duration;
+        }
     }
-    else {
-        return _playerItem.duration;
-    }
-    return kCMTimeInvalid;
+    return _playerItem.duration;
 }
 
 - (void)setDuration:(CMTime)duration {
